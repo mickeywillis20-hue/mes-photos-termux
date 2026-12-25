@@ -54,6 +54,16 @@ body.selecting .wrap{padding-bottom:200px}
 .sort-row label{font-size:14.5px;font-weight:800;color:var(--ink-soft);white-space:nowrap}
 .sort-row select{flex:1;min-width:0;min-height:48px;border-radius:14px;border:2px solid var(--blue-line);background:#fff;font-size:15.5px;font-weight:700;padding:8px 10px;outline:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.date-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}
+.date-field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.date-field span{font-size:13.5px;font-weight:800;color:var(--ink-soft)}
+.date-field input{width:100%;min-width:0;max-width:100%;min-height:46px;border-radius:14px;border:2px solid var(--blue-line);background:#fff;font-size:15px;font-weight:700;padding:6px 8px;outline:none;font-family:inherit}
+.date-field input:focus{border-color:var(--blue)}
+.date-chips{align-items:center;margin-bottom:8px}
+.month-field{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
+.month-field span{font-size:13.5px;font-weight:800;color:var(--ink-soft);white-space:nowrap}
+.month-field input{min-height:44px;border-radius:999px;border:2px solid var(--blue-line);background:#fff;font-size:14.5px;font-weight:700;padding:6px 10px;outline:none;min-width:0;max-width:100%;font-family:inherit}
+.month-field input:focus{border-color:var(--blue)}
 .chip{min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid var(--blue-line);background:#fff;font-weight:800;font-size:15px;color:var(--ink);line-height:1.2}
 .chip.on{background:#cfe6ff;border-color:#7fb2ea;color:#1d4374}
 .chip.off{background:#fbe5e0;border-color:#f0b3a5;color:#9c3a2c}
@@ -156,12 +166,23 @@ small,.small{font-size:13.5px;color:var(--ink-soft);line-height:1.45;margin:0}
       <option value="folder">par dossier</option>
     </select>
   </div>
+  <div class="date-row" id="dateRow">
+    <label class="date-field" for="dateFrom"><span>période, du</span><input type="date" id="dateFrom" aria-label="période, date de début"></label>
+    <label class="date-field" for="dateTo"><span>au</span><input type="date" id="dateTo" aria-label="période, date de fin"></label>
+  </div>
+  <div class="chips date-chips" id="dateChips" aria-label="raccourcis de période">
+    <button type="button" class="chip" data-period="year">cette année</button>
+    <button type="button" class="chip" data-period="lastyear">l'an dernier</button>
+    <button type="button" class="chip" data-period="month">ce mois-ci</button>
+    <label class="month-field" for="dateMonth"><span>un mois</span><input type="month" id="dateMonth" aria-label="choisir un mois"></label>
+  </div>
   <div id="activeFilters" class="chips"></div>
   <div id="folderHint" class="hint" hidden>astuce : touche « choisir » puis « tout choisir » pour étiqueter tout ce dossier en une fois.</div>
   <div id="count"></div>
   <div id="peopleView" class="people-view" hidden></div>
   <div id="grid" class="grid"></div>
   <div id="empty" hidden></div>
+  <p class="small">astuce période : choisis « du » et « au », ou touche « cette année », « l'an dernier », « ce mois-ci », ou choisis un mois précis (par exemple juillet 2024). la période se combine avec l'onglet, le dossier et la recherche par mot. touche encore le raccourci allumé pour l'effacer.</p>
   <div class="foot-note">le classement est fait par toi : coche des photos puis ajoute des personnes, des catégories ou des mots. l'application ne reconnaît pas les visages toute seule, ce n'est pas fiable sans modèle d'intelligence artificielle. par contre, elle propose des suggestions d'après le dossier et le nom du fichier, et elle trie par date.</div>
 </main>
 <div id="selbar" class="selbar" hidden>
