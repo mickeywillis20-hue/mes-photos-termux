@@ -12,8 +12,13 @@ usage :
   python photos.py                 (scan + serveur sur http://127.0.0.1:8080)
   python photos.py --port 8081
   python photos.py --scan-only     (scan seulement, puis sort)
+  python photos.py --full-scan     (relit tous les dossiers, meme ceux qui n'ont pas change)
   python photos.py --roots /sdcard/DCIM --roots /sdcard/Pictures
   python photos.py --data-dir ~/mes-photos
+
+le scan est fait automatiquement au demarrage du serveur. il est leger : seuls les
+nouveaux dossiers et les dossiers dont la date de modification a change sont relus,
+les autres sont repris du dernier index.
 
 le dossier des donnees contient : index.json, etiquettes.json (+ etiquettes.json.bak), vignettes/
 
@@ -259,14 +264,29 @@ def thumb_path(thumbs_dir, pid):
     return os.path.join(thumbs_dir, pid + ".jpg")
 
 
-def scan_photos(roots, data_dir, old_photos, verbose=True):
-    """parcourt les dossiers et renvoie (photos, stats). ne touche jamais aux fichiers."""
+def scan_photos(roots, data_dir, old_photos, old_dirs=None, full=False, verbose=True):
+    """parcourt les dossiers et renvoie (photos, dirs, stats). ne touche jamais aux fichiers.
+
+    scan leger : un dossier dont la date de modification n'a pas change depuis le dernier
+    scan est repris tel quel, sans relire ses fichiers. full=True relit tous les dossiers.
+    """
     data_abs = os.path.abspath(data_dir)
     thumbs_dir = os.path.join(data_abs, "vignettes")
+    old_dirs = old_dirs if isinstance(old_dirs, dict) else {}
+    force_all = bool(full)  # nom distinct : plus bas, 'full' designe le chemin complet d'un fichier
     found = {}
-    stats = {"files": 0, "images": 0, "new": 0, "exif": 0, "skipped_roots": [], "errors": 0}
+    dirs_state = {}
+    stats = {"files": 0, "images": 0, "new": 0, "exif": 0, "skipped_roots": [], "errors": 0,
+             "dirs_scanned": 0, "dirs_reused": 0}
     started = time.time()
     last_print = 0.0
+
+    # anciennes photos rangees par dossier, pour reprendre un dossier inchange
+    old_by_dir = {}
+    if isinstance(old_photos, dict):
+        for pid, info in old_photos.items():
+            if isinstance(info, dict) and isinstance(info.get("path"), str):
+                old_by_dir.setdefault(os.path.dirname(info["path"]), []).append(pid)
 
     def progress(force=False):
         nonlocal last_print
@@ -296,6 +316,34 @@ def scan_photos(roots, data_dir, old_photos, verbose=True):
                     continue
                 keep.append(d)
             dirnames[:] = keep
+            try:
+                dir_mtime = os.stat(dirpath).st_mtime_ns
+            except OSError:
+                dir_mtime = None
+            dirs_state[dirpath] = dir_mtime
+            planned = old_by_dir.get(dirpath, [])
+            reuse = (not force_all and dir_mtime is not None and old_dirs.get(dirpath) == dir_mtime
+                     and isinstance(old_photos, dict)
+                     and all(isinstance(old_photos.get(pid), dict) and old_photos[pid].get("date") for pid in planned))
+            if reuse:
+                # dossier inchange : on reprend ses photos sans relire les fichiers
+                stats["dirs_reused"] += 1
+                label = folder_label(root, dirpath)
+                for pid in planned:
+                    if pid in found:
+                        continue
+                    old = old_photos[pid]
+                    name = old.get("name") or os.path.basename(old["path"])
+                    entry = dict(old)
+                    entry["name"] = name
+                    entry["path"] = os.path.join(dirpath, name)
+                    entry["folder"] = label
+                    found[pid] = entry
+                    stats["files"] += 1
+                    stats["images"] += 1
+                progress()
+                continue
+            stats["dirs_scanned"] += 1
             for fn in filenames:
                 if fn.startswith("."):
                     continue
@@ -353,7 +401,7 @@ def scan_photos(roots, data_dir, old_photos, verbose=True):
         sys.stdout.write("\n")
         sys.stdout.flush()
     stats["seconds"] = round(time.time() - started, 1)
-    return found, stats
+    return found, dirs_state, stats
 
 
 # ---------------------------------------------------------------------------
@@ -492,16 +540,23 @@ def load_labels(path):
 
 
 def load_index(path):
+    """renvoie (photos, dirs). dirs = date de modification de chaque dossier au dernier scan."""
     try:
         raw = read_json_file(path)
         photos = raw.get("photos") if isinstance(raw, dict) else None
+        dirs = raw.get("dirs") if isinstance(raw, dict) else None
+        clean_dirs = {}
+        if isinstance(dirs, dict):
+            for k, v in dirs.items():
+                if isinstance(k, str) and isinstance(v, int):
+                    clean_dirs[k] = v
         if isinstance(photos, dict):
-            return photos
+            return photos, clean_dirs
     except FileNotFoundError:
         pass
     except Exception as e:
         print("attention : index.json est illisible (%s), il sera reconstruit par le scan." % e)
-    return {}
+    return {}, {}
 
 
 # ---------------------------------------------------------------------------
@@ -810,6 +865,7 @@ def build_arg_parser():
     p.add_argument("--roots", action="append", default=None, help="dossier de photos a scanner (repetable). par defaut : DCIM, Pictures, Download, WhatsApp, Telegram, Snapchat")
     p.add_argument("--data-dir", default=os.path.expanduser("~/mes-photos"), help="dossier des donnees : index.json, etiquettes.json, vignettes/ (defaut : ~/mes-photos)")
     p.add_argument("--scan-only", action="store_true", help="scanne et met l'index a jour, puis s'arrete sans lancer le serveur")
+    p.add_argument("--full-scan", action="store_true", help="relit tous les dossiers, meme ceux qui n'ont pas change depuis le dernier scan")
     p.add_argument("--no-open", action="store_true", help="ne pas essayer d'ouvrir le navigateur de termux")
     return p
 
@@ -867,15 +923,22 @@ def main(argv=None):
     else:
         print("pillow est installe : vignettes legeres activees.")
 
-    old_photos = load_index(index_path)
+    old_photos, old_dirs = load_index(index_path)
     STATE["labels"] = load_labels(labels_path)
     STATE["labels_path"] = labels_path
     STATE["data_dir"] = data_dir
     STATE["thumbs_dir"] = thumbs_dir
 
-    print("scan des images (lecture seule, rien n'est deplace ni supprime)...")
-    found, stats = scan_photos(roots, data_dir, old_photos)
+    if args.scan_only:
+        print("scan des images (lecture seule, rien n'est deplace ni supprime)...")
+    else:
+        print("scan automatique des images au demarrage (lecture seule, rien n'est deplace ni supprime)...")
+    found, dirs_state, stats = scan_photos(roots, data_dir, old_photos, old_dirs, full=args.full_scan)
     print("scan termine en %s s : %d photos dans l'index (%d nouvelles)." % (stats["seconds"], stats["images"], stats["new"]))
+    if args.full_scan:
+        print("scan complet : %d dossier(s) relu(s)." % stats["dirs_scanned"])
+    elif stats["dirs_reused"]:
+        print("scan leger : %d dossier(s) relu(s), %d dossier(s) inchange(s) repris sans relire les photos." % (stats["dirs_scanned"], stats["dirs_reused"]))
     if stats["skipped_roots"]:
         print("dossiers absents sur ce telephone (normal s'ils n'existent pas) :")
         for r in stats["skipped_roots"]:
@@ -884,7 +947,7 @@ def main(argv=None):
     if gone:
         print("%d photo(s) disparue(s) du telephone : retirees de l'index, leurs etiquettes sont conservees." % len(gone))
     try:
-        write_json_atomic(index_path, {"version": VERSION, "updated_at": now_iso(), "roots": roots, "photos": found})
+        write_json_atomic(index_path, {"version": VERSION, "updated_at": now_iso(), "roots": roots, "dirs": dirs_state, "photos": found})
     except OSError as e:
         print("impossible d'ecrire l'index : %s" % e)
         return 1
