@@ -1,6 +1,12 @@
 # mes photos (termux)
 
-un seul fichier python, `photos.py`, pour trier et classer les photos de ton téléphone android depuis termux. rien n'est envoyé sur internet : tout reste sur le téléphone.
+un petit script python, `photos.py`, pour trier et classer les photos de ton téléphone android depuis termux. rien n'est envoyé sur internet : tout reste sur le téléphone.
+
+le dépôt contient 3 fichiers, à garder dans le même dossier :
+
+- `photos.py` : le scan des photos, l'index, les étiquettes et le serveur local.
+- `page.html` : la page web (en français, gros boutons, bleu et pastel).
+- `app.js` : le script de la page (onglets, recherche, tri, étiquetage).
 
 ## ce que fait le script
 
@@ -18,9 +24,9 @@ si pillow est installé, le script fabrique des vignettes légères (dans `~/mes
 
 ```bash
 pkg update
-pkg install python
+pkg install python git
 termux-setup-storage
-curl -L -o ~/photos.py https://raw.githubusercontent.com/mickeywillis20-hue/mes-photos-termux/main/photos.py
+git clone https://github.com/mickeywillis20-hue/mes-photos-termux ~/mes-photos-termux
 ```
 
 optionnel, pour des vignettes plus légères (l'installation peut prendre quelques minutes) :
@@ -29,18 +35,22 @@ optionnel, pour des vignettes plus légères (l'installation peut prendre quelqu
 pip install pillow
 ```
 
-autre façon de récupérer le script, avec git :
+autre façon, sans git (les 3 fichiers d'un coup) :
 
 ```bash
-pkg install git
-git clone https://github.com/mickeywillis20-hue/mes-photos-termux ~/mes-photos-termux
-cp ~/mes-photos-termux/photos.py ~/photos.py
+pkg install python
+termux-setup-storage
+mkdir -p ~/mes-photos-termux
+cd ~/mes-photos-termux
+curl -L -O https://raw.githubusercontent.com/mickeywillis20-hue/mes-photos-termux/main/photos.py
+curl -L -O https://raw.githubusercontent.com/mickeywillis20-hue/mes-photos-termux/main/page.html
+curl -L -O https://raw.githubusercontent.com/mickeywillis20-hue/mes-photos-termux/main/app.js
 ```
 
 ## lancer
 
 ```bash
-python ~/photos.py
+python ~/mes-photos-termux/photos.py
 ```
 
 le script scanne les photos (la première fois, ça peut prendre une ou deux minutes), puis affiche :
@@ -49,7 +59,7 @@ le script scanne les photos (la première fois, ça peut prendre une ou deux min
 serveur pret : http://127.0.0.1:8080
 ```
 
-ouvre chrome sur le téléphone et tape l'adresse `http://127.0.0.1:8080`.
+ouvre chrome sur le téléphone et tape l'adresse `http://127.0.0.1:8080`. si `termux-open-url` est installé, le script essaie aussi d'ouvrir chrome tout seul.
 
 pour arrêter : reviens dans termux et appuie sur `ctrl+c` (la touche ctrl est au-dessus du clavier termux, avec la flèche vers le bas à gauche).
 
@@ -58,7 +68,7 @@ pour arrêter : reviens dans termux et appuie sur `ctrl+c` (la touche ctrl est a
 relance simplement la même commande :
 
 ```bash
-python ~/photos.py
+python ~/mes-photos-termux/photos.py
 ```
 
 le scan ajoute les nouvelles photos à l'index. les photos déjà classées gardent leurs étiquettes, et les photos disparues du téléphone sont retirées de l'index (leurs étiquettes sont conservées).
@@ -66,11 +76,11 @@ le scan ajoute les nouvelles photos à l'index. les photos déjà classées gard
 ## options utiles
 
 ```bash
-python ~/photos.py --port 8081          # si le port 8080 est déjà utilisé
-python ~/photos.py --scan-only          # scanner sans lancer la page
-python ~/photos.py --roots /sdcard/DCIM --roots /sdcard/Pictures
-python ~/photos.py --data-dir ~/mes-photos
-python ~/photos.py --no-open            # ne pas ouvrir chrome tout seul
+python ~/mes-photos-termux/photos.py --port 8081          # si le port 8080 est déjà utilisé
+python ~/mes-photos-termux/photos.py --scan-only          # scanner sans lancer la page
+python ~/mes-photos-termux/photos.py --roots /sdcard/DCIM --roots /sdcard/Pictures
+python ~/mes-photos-termux/photos.py --data-dir ~/mes-photos
+python ~/mes-photos-termux/photos.py --no-open            # ne pas ouvrir chrome tout seul
 ```
 
 ## sauvegarde et restauration
