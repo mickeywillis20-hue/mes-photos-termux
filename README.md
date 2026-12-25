@@ -71,13 +71,22 @@ relance simplement la même commande :
 python ~/mes-photos-termux/photos.py
 ```
 
-le scan ajoute les nouvelles photos à l'index. les photos déjà classées gardent leurs étiquettes, et les photos disparues du téléphone sont retirées de l'index (leurs étiquettes sont conservées).
+le scan est fait automatiquement au démarrage du serveur : tu n'as pas de commande séparée à lancer. il ajoute les nouvelles photos à l'index. les photos déjà classées gardent leurs étiquettes, et les photos disparues du téléphone sont retirées de l'index (leurs étiquettes sont conservées).
+
+le scan est léger : il ne relit que les dossiers nouveaux ou dont la date de modification a changé (par exemple quand une photo y a été ajoutée ou retirée). les autres dossiers sont repris du dernier index, sans relire les photos. le script l'indique à la fin du scan, par exemple : `scan leger : 1 dossier(s) relu(s), 4 dossier(s) inchange(s) repris sans relire les photos.`
+
+si tu as modifié une photo sur place sans changer son nom ni son dossier, ou si tu veux être sûr que tout est relu, force un scan complet :
+
+```bash
+python ~/mes-photos-termux/photos.py --full-scan
+```
 
 ## options utiles
 
 ```bash
 python ~/mes-photos-termux/photos.py --port 8081          # si le port 8080 est déjà utilisé
 python ~/mes-photos-termux/photos.py --scan-only          # scanner sans lancer la page
+python ~/mes-photos-termux/photos.py --full-scan          # relire tous les dossiers, même ceux qui n'ont pas changé
 python ~/mes-photos-termux/photos.py --roots /sdcard/DCIM --roots /sdcard/Pictures
 python ~/mes-photos-termux/photos.py --data-dir ~/mes-photos
 python ~/mes-photos-termux/photos.py --no-open            # ne pas ouvrir chrome tout seul
@@ -104,4 +113,5 @@ cp -r ~/mes-photos ~/storage/shared/Documents/mes-photos-sauvegarde
 - **filles** / **garçons** : les photos où au moins une personne marquée fille (ou garçon) est cochée.
 - **tes catégories** : vacances, école, jardin, noël... créées avec le bouton « + catégorie » (renommer et supprimer se font dans la même fenêtre).
 - la recherche par mot cherche dans les noms des personnes, des catégories, les mots libres, le dossier et le nom du fichier.
+- le filtre de période : choisis une date « du » et une date « au », ou touche un raccourci (« cette année », « l'an dernier », « ce mois-ci ») ou choisis un mois précis (par exemple juillet 2024). la période se combine avec l'onglet, le dossier et la recherche par mot. les photos sans date sont masquées quand une période est active.
 - le tri se fait par date de la photo, date d'ajout, personne, catégorie ou dossier.
