@@ -6,7 +6,7 @@ var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, fun
 var norm = function(s){ return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
 
 var S = { photos: [], people: [], cats: [], labels: {} };
-var view = { tab: 'toutes', person: null, folder: null, query: '', sort: 'date_desc', limit: 120 };
+var view = { tab: 'toutes', person: null, folder: null, query: '', from: '', to: '', sort: 'date_desc', limit: 120 };
 var selecting = false;
 var selected = new Set();
 var detailId = null;
@@ -44,6 +44,52 @@ function fmtSize(n){
   if(n >= 1048576) return (n / 1048576).toFixed(1).replace('.', ',') + ' mo';
   if(n >= 1024) return Math.round(n / 1024) + ' ko';
   return n + ' o';
+}
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function isoDay(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function lastDayOfMonth(y, m){ return isoDay(new Date(y, m, 0)); }
+function periodRange(kind){
+  var now = new Date();
+  var y = now.getFullYear(), m = now.getMonth() + 1;
+  if(kind === 'year') return { from: y + '-01-01', to: isoDay(now) };
+  if(kind === 'lastyear') return { from: (y - 1) + '-01-01', to: (y - 1) + '-12-31' };
+  if(kind === 'month') return { from: y + '-' + pad2(m) + '-01', to: lastDayOfMonth(y, m) };
+  return { from: '', to: '' };
+}
+function periodLabel(){
+  if(view.from && view.to) return 'du ' + fmtDate(view.from) + ' au ' + fmtDate(view.to);
+  if(view.from) return 'à partir du ' + fmtDate(view.from);
+  if(view.to) return 'jusqu\'au ' + fmtDate(view.to);
+  return '';
+}
+function syncPeriodUI(){
+  var f = $('#dateFrom'), t = $('#dateTo'), m = $('#dateMonth');
+  if(f) f.value = view.from || '';
+  if(t) t.value = view.to || '';
+  Array.prototype.forEach.call(document.querySelectorAll('#dateChips [data-period]'), function(c){
+    var r = periodRange(c.getAttribute('data-period'));
+    var on = !!(view.from || view.to) && r.from === view.from && r.to === view.to;
+    c.classList.toggle('on', on);
+    c.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  if(m){
+    var mm = /^(\d{4})-(\d{2})/.exec(view.from || '');
+    if(mm && view.to === lastDayOfMonth(+mm[1], +mm[2])) m.value = mm[1] + '-' + mm[2];
+    else m.value = '';
+  }
+}
+function applyPeriod(from, to, quiet){
+  from = from || '';
+  to = to || '';
+  if(from && to && from > to){
+    var tmp = from; from = to; to = tmp;
+    if(!quiet) toast('les dates étaient inversées : je les ai remises dans l\'ordre');
+  }
+  view.from = from;
+  view.to = to;
+  view.limit = 120;
+  syncPeriodUI();
+  render();
 }
 function genreEmoji(g){ return g === 'fille' ? '👧' : (g === 'garcon' ? '👦' : '🙂'); }
 function genreLabel(g){ return g === 'fille' ? 'fille' : (g === 'garcon' ? 'garçon' : 'non précisé'); }
@@ -100,6 +146,12 @@ function currentPhotos(){
     if(tab.indexOf('cat:') === 0 && l.categories.indexOf(tab.slice(4)) < 0) return false;
     if(tab === 'personnes' && view.person && l.people.indexOf(view.person) < 0) return false;
     if(view.folder && p.f !== view.folder) return false;
+    if(view.from || view.to){
+      var day = (p.d || '').slice(0, 10);
+      if(!day) return false;
+      if(view.from && day < view.from) return false;
+      if(view.to && day > view.to) return false;
+    }
     if(tokens.length){
       var hay = haystack(p);
       for(var k = 0; k < tokens.length; k++){ if(hay.indexOf(tokens[k]) < 0) return false; }
@@ -173,6 +225,7 @@ function renderActiveFilters(){
     if(p) h += '<button type="button" class="fchip" data-clear="person">personne : ' + esc(p.name) + ' ✕</button>';
   }
   if(view.folder) h += '<button type="button" class="fchip" data-clear="folder">dossier : ' + esc(view.folder) + ' ✕</button>';
+  if(view.from || view.to) h += '<button type="button" class="fchip" data-clear="period">période : ' + esc(periodLabel()) + ' ✕</button>';
   $('#activeFilters').innerHTML = h;
   $('#folderHint').hidden = !view.folder;
 }
@@ -228,6 +281,7 @@ function renderGrid(){
     if(S.photos.length === 0) msg = 'aucune photo dans l\'index. lance le scan depuis termux avec « python photos.py », puis recharge cette page.';
     else if(view.query) msg = 'aucune photo ne correspond à « ' + view.query + ' ».';
     else if(view.folder) msg = 'aucune photo dans ce dossier avec ce filtre.';
+    else if(view.from || view.to) msg = 'aucune photo sur cette période avec ce filtre.';
     empty.innerHTML = '<div class="empty-box"><div class="empty-emoji">🖼️</div><p>' + esc(msg) + '</p></div>';
   } else {
     empty.innerHTML = '';
@@ -742,7 +796,23 @@ $('#activeFilters').addEventListener('click', function(e){
   var what = c.getAttribute('data-clear');
   if(what === 'person') view.person = null;
   if(what === 'folder') view.folder = null;
+  if(what === 'period'){ applyPeriod('', ''); return; }
   render();
+});
+$('#dateFrom').addEventListener('change', function(){ applyPeriod($('#dateFrom').value, view.to); });
+$('#dateTo').addEventListener('change', function(){ applyPeriod(view.from, $('#dateTo').value); });
+$('#dateChips').addEventListener('click', function(e){
+  var b = e.target.closest('[data-period]');
+  if(!b) return;
+  var r = periodRange(b.getAttribute('data-period'));
+  if(view.from === r.from && view.to === r.to) applyPeriod('', '', true);
+  else applyPeriod(r.from, r.to, true);
+});
+$('#dateMonth').addEventListener('change', function(){
+  var v = $('#dateMonth').value;
+  var mm = /^(\d{4})-(\d{2})$/.exec(v || '');
+  if(!mm){ syncPeriodUI(); return; }
+  applyPeriod(mm[1] + '-' + mm[2] + '-01', lastDayOfMonth(+mm[1], +mm[2]), true);
 });
 $('#peopleView').addEventListener('click', function(e){
   var edit = e.target.closest('[data-edit-person]');
