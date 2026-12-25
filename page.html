@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b9d8fb">
+<title>mes photos</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{
+  --ink:#23415f; --ink-soft:#54708f; --ink-title:#21456f;
+  --blue:#7fb2ea; --blue-dark:#3a6ea8; --blue-soft:#e1efff; --blue-line:#c9dff7;
+  --mint:#dcf5eb; --mint-ink:#24755b;
+  --peach:#ffe8da; --peach-ink:#a85a2c;
+  --butter:#fff6d6;
+  --shadow:0 6px 18px rgba(78,118,165,.10);
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:linear-gradient(180deg,#eff6ff 0%,#f9fcff 45%);background-attachment:fixed;color:var(--ink);font-size:17px;line-height:1.45;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.app-header{background:linear-gradient(135deg,#b9d8fb 0%,#cfe6ff 55%,#e4f1ff 100%);color:#21456f;padding:calc(14px + env(safe-area-inset-top)) 16px 16px;box-shadow:0 4px 14px rgba(127,178,234,.22)}
+.app-header-inner{max-width:680px;margin:0 auto}
+.app-header h1{font-size:26px;font-weight:900;letter-spacing:-.01em;line-height:1.2;margin:0}
+.app-sub{font-size:14px;font-weight:700;color:#3f6394;margin-top:2px}
+.wrap{max-width:680px;margin:0 auto;padding:14px 14px 34px}
+body.selecting .wrap{padding-bottom:200px}
+.hint{background:var(--butter);color:#6b5200;border-radius:14px;padding:10px 12px;font-size:14.5px;font-weight:700;margin:0 0 10px}
+.hint.bad{background:#fbe5e0;color:#9c3a2c}
+.top-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.btn{border:none;font-weight:800;border-radius:16px;padding:12px 16px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;line-height:1.15;font-size:16px;color:var(--ink);background:#fff;transition:transform .08s ease, background .15s ease;text-align:center}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4}
+.top-actions .btn{padding:10px 6px;font-size:14.5px;min-height:52px;border-radius:16px}
+.btn-primary{background:linear-gradient(180deg,#c6dffb,#aacdf6);color:#1d4374;box-shadow:0 4px 12px rgba(127,178,234,.28)}
+.btn-soft{background:var(--blue-soft);color:var(--blue-dark)}
+.btn-ghost{background:#eef4fb;color:var(--ink-soft)}
+.btn-danger-soft{background:#fbe5e0;color:#9c3a2c}
+.btn-sm{padding:8px 12px;min-height:42px;font-size:14.5px;border-radius:14px}
+.btn-big{min-height:54px;font-size:17px}
+.btn-block{width:100%;display:flex}
+.search-row{position:relative;margin-bottom:10px}
+.search-ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:17px;pointer-events:none}
+#search{width:100%;min-height:52px;border-radius:16px;border:2px solid var(--blue-line);background:#fff;padding:10px 14px 10px 42px;font-size:16.5px;font-weight:600;outline:none}
+#search:focus,.input:focus,select:focus{border-color:var(--blue)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;min-height:46px;padding:0 16px;border-radius:999px;background:#fff;border:2px solid var(--blue-line);font-weight:800;font-size:16px;color:var(--ink);white-space:nowrap}
+.tab.active{background:linear-gradient(180deg,#c6dffb,#aacdf6);border-color:#aacdf6;color:#1d4374;box-shadow:0 4px 12px rgba(127,178,234,.28)}
+.tab-add{border-style:dashed;color:var(--blue-dark);background:#f5faff}
+.sort-row{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.sort-row label{font-size:14.5px;font-weight:800;color:var(--ink-soft);white-space:nowrap}
+.sort-row select{flex:1;min-width:0;min-height:48px;border-radius:14px;border:2px solid var(--blue-line);background:#fff;font-size:15.5px;font-weight:700;padding:8px 10px;outline:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid var(--blue-line);background:#fff;font-weight:800;font-size:15px;color:var(--ink);line-height:1.2}
+.chip.on{background:#cfe6ff;border-color:#7fb2ea;color:#1d4374}
+.chip.off{background:#fbe5e0;border-color:#f0b3a5;color:#9c3a2c}
+.chip.add{border-style:dashed;color:var(--blue-dark);background:#f5faff}
+.chip.sug{background:var(--butter);border-color:#f0e0a8;color:#6b5200}
+.fchip{background:#dcecff;color:#235a9e;border:none;border-radius:999px;padding:8px 14px;font-weight:800;font-size:14.5px;min-height:42px;margin-bottom:6px}
+#count{font-size:14px;font-weight:800;color:var(--ink-soft);margin:2px 0 10px;min-height:20px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cell{position:relative;aspect-ratio:1/1;border:none;padding:0;margin:0;border-radius:12px;overflow:hidden;background:#dbe9f7;display:block;width:100%;box-shadow:0 2px 8px rgba(78,118,165,.10)}
+.cell img{width:100%;height:100%;object-fit:cover;display:block}
+.cell.sel{outline:3px solid #4f93e0;outline-offset:-3px;border-radius:12px}
+.cell.sel img{opacity:.72}
+.cell.broken img{display:none}
+.cell.broken::after{content:"photo introuvable";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:6px;text-align:center;font-size:12px;font-weight:800;color:var(--ink-soft)}
+.pick{position:absolute;left:6px;top:6px;width:28px;height:28px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.75);color:#1d4374;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;box-shadow:0 2px 6px rgba(30,70,110,.3)}
+.cell.sel .pick{background:#7fb2ea;border-color:#fff;color:#fff}
+.dot{position:absolute;right:6px;bottom:6px;width:22px;height:22px;border-radius:50%;background:rgba(220,245,235,.95);color:var(--mint-ink);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;box-shadow:0 2px 6px rgba(30,70,110,.25)}
+.grid-more{grid-column:1/-1;width:100%;margin-top:4px}
+.empty-box{background:#fff;border:2px dashed var(--blue-line);border-radius:22px;padding:26px 18px;text-align:center;color:var(--ink-soft);font-weight:700}
+.empty-emoji{font-size:40px;margin-bottom:6px}
+.empty-box p{margin:0}
+.people-view{margin-bottom:8px}
+.people-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.person-tile{background:#fff;border:2px solid var(--blue-line);border-radius:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.person-open{background:none;border:none;padding:12px 10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;color:inherit;text-align:center}
+.person-ava{width:78px;height:78px;border-radius:50%;overflow:hidden;background:var(--blue-soft);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.person-ava img{width:100%;height:100%;object-fit:cover;display:block}
+.person-emoji{font-size:36px;line-height:1}
+.person-name{font-weight:900;font-size:17px;color:var(--ink-title);overflow-wrap:anywhere;line-height:1.2}
+.person-meta{font-size:13px;color:var(--ink-soft);font-weight:700}
+.person-tools{padding:0 8px 10px;display:flex}
+.person-tools .btn{flex:1;padding:6px 8px;min-height:40px;font-size:13.5px}
+.person-add{border:2px dashed #9cc2ee;background:#f5faff;border-radius:20px;min-height:168px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--blue-dark);font-weight:800;font-size:15px;padding:10px;text-align:center}
+.person-add .plus{font-size:34px;line-height:1}
+.lead{margin:0 0 12px;color:var(--ink-soft);font-size:16px}
+.foot-note{margin-top:24px;color:var(--ink-soft);font-size:13.5px;text-align:center;line-height:1.5}
+.selbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--blue-line);border-radius:22px 22px 0 0;box-shadow:0 -6px 20px rgba(60,110,160,.18);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:30}
+.selbar-inner{max-width:680px;margin:0 auto}
+.selbar-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#selCount{flex:1;font-weight:900;font-size:16px;color:var(--ink-title)}
+.selbar-btns{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+.toast{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);background:#23415f;color:#fff;border-radius:14px;padding:11px 16px;font-weight:700;font-size:15px;z-index:60;max-width:92vw;text-align:center;box-shadow:0 8px 22px rgba(20,45,75,.35)}
+.overlay{position:fixed;inset:0;background:rgba(28,52,82,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:linear-gradient(180deg,#f8fbff 0%,#ffffff 30%);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;box-shadow:0 -8px 30px rgba(20,45,75,.25);-webkit-overflow-scrolling:touch}
+.sheet-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#eef6ff;border-bottom:1px solid var(--blue-line)}
+.sheet-head h2{margin:0;font-size:20px;font-weight:900;color:var(--ink-title);overflow-wrap:anywhere}
+.x{width:46px;height:46px;border-radius:14px;border:none;background:#dcebfb;font-size:19px;font-weight:900;color:var(--blue-dark);flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:0}
+.sheet-body{padding:14px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.detail-img{background:#e8f1fb;border-radius:18px;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:90px}
+.detail-img img{max-width:100%;max-height:46vh;display:block;object-fit:contain}
+.detail-meta{font-size:14.5px;color:var(--ink-soft);font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.detail-meta strong{color:var(--ink-title);font-size:16px}
+.field-title{font-size:14.5px;font-weight:800;color:var(--ink-soft);margin-top:4px}
+small,.small{font-size:13.5px;color:var(--ink-soft);line-height:1.45;margin:0}
+.muted{color:var(--ink-soft);font-weight:600;font-size:14.5px;align-self:center}
+.input,#tagInput,#bulkTagInput,#pName,#cName{width:100%;min-height:50px;border-radius:14px;border:2px solid var(--blue-line);background:#fff;padding:10px 14px;font-size:16.5px;outline:none;font-weight:600}
+.tag-add{display:flex;gap:8px;align-items:stretch}
+.tag-add input{flex:1;min-width:0}
+.tag-add .btn{flex:none;padding:10px 14px}
+.sug-box{background:#fff9e3;border:2px solid #f0e0a8;border-radius:16px;padding:10px 12px}
+.sug-title{font-size:13.5px;font-weight:800;color:#6b5200;margin-bottom:6px}
+.cat-list{display:flex;flex-direction:column}
+.cat-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #eef5fa}
+.cat-row:last-child{border-bottom:none}
+.cat-name{flex:1;font-weight:800;overflow-wrap:anywhere;min-width:0}
+.cat-n{font-size:13px;font-weight:800;color:var(--ink-soft);background:var(--blue-soft);border-radius:999px;padding:2px 9px;flex-shrink:0}
+.folder-list{display:flex;flex-direction:column;gap:8px}
+.folder-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:54px;padding:10px 14px;border-radius:16px;border:2px solid var(--blue-line);background:#fff;font-weight:800;font-size:15.5px;text-align:left;color:var(--ink)}
+.folder-row span:first-child{overflow-wrap:anywhere;min-width:0}
+@media (min-width:600px){.overlay{align-items:center}.sheet{border-radius:24px}}
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="app-header-inner">
+    <h1>mes photos</h1>
+    <div class="app-sub" id="subtitle">tes photos restent sur ton téléphone</div>
+  </div>
+</header>
+<main class="wrap" id="wrap">
+  <p class="hint bad" id="loadError" hidden></p>
+  <div class="top-actions">
+    <button type="button" class="btn btn-soft" id="btnSelect">☑️ choisir</button>
+    <button type="button" class="btn btn-soft" id="btnFolder">📁 dossier</button>
+    <button type="button" class="btn btn-soft" id="btnBackup">💾 sauvegarde</button>
+  </div>
+  <div class="search-row">
+    <span class="search-ico" aria-hidden="true">🔎</span>
+    <input id="search" type="search" autocomplete="off" placeholder="chercher un mot, un nom..." aria-label="chercher un mot">
+  </div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="onglets"></div>
+  <div class="sort-row">
+    <label for="sort">trier :</label>
+    <select id="sort" aria-label="trier les photos">
+      <option value="date_desc">date, récente d'abord</option>
+      <option value="date_asc">date, ancienne d'abord</option>
+      <option value="added_desc">date d'ajout</option>
+      <option value="person">par personne</option>
+      <option value="cat">par catégorie</option>
+      <option value="folder">par dossier</option>
+    </select>
+  </div>
+  <div id="activeFilters" class="chips"></div>
+  <div id="folderHint" class="hint" hidden>astuce : touche « choisir » puis « tout choisir » pour étiqueter tout ce dossier en une fois.</div>
+  <div id="count"></div>
+  <div id="peopleView" class="people-view" hidden></div>
+  <div id="grid" class="grid"></div>
+  <div id="empty" hidden></div>
+  <div class="foot-note">le classement est fait par toi : coche des photos puis ajoute des personnes, des catégories ou des mots. l'application ne reconnaît pas les visages toute seule, ce n'est pas fiable sans modèle d'intelligence artificielle. par contre, elle propose des suggestions d'après le dossier et le nom du fichier, et elle trie par date.</div>
+</main>
+<div id="selbar" class="selbar" hidden>
+  <div class="selbar-inner">
+    <div class="selbar-top">
+      <span id="selCount">aucune photo choisie</span>
+      <button type="button" class="btn btn-sm btn-ghost" id="btnSelAll">tout choisir</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="btnSelNone">aucune</button>
+    </div>
+    <div class="selbar-btns">
+      <button type="button" class="btn btn-primary btn-big" id="btnTagSel">🏷️ étiqueter</button>
+      <button type="button" class="btn btn-soft btn-big" id="btnSelectDone">terminer</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast" hidden role="status"></div>
+<div id="overlay" class="overlay" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<script src="/app.js"></script>
+</body>
+</html>
